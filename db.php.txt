@@ -1,0 +1,56 @@
+<?php
+
+function db_connect()
+{
+    return new PDO('mysql:host=127.0.0.1;dbname=todos', 'root', '');
+}
+
+function db_fetch_all($pdo, string $table)
+{
+    $query = "SELECT * FROM $table";
+    $statement = $pdo->prepare($query);
+    $statement->execute();
+    return $statement->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function db_insert($pdo, string $table, array $fields)
+{
+    $fieldNames = implode(', ', array_keys($fields));
+    $placeholders = implode(', ', array_fill(0, count($fields), '?'));
+    
+    $query = "INSERT INTO $table ($fieldNames) VALUES ($placeholders)";
+    $statement = $pdo->prepare($query);
+
+    return $statement->execute(array_values($fields));
+}
+
+function db_update($pdo, string $table, array $fields, array $conditions)
+{
+    $fieldArray = [];
+    foreach ($fields as $key => $value) {
+        $fieldArray[] = "$key = ?";
+    }
+    
+    $conditionArray = [];
+    foreach ($conditions as $key => $value) {
+        $conditionArray[] = "$key = ?";
+    }
+
+    $query = "UPDATE $table SET " . implode(', ', $fieldArray) . " WHERE " . implode(' AND ', $conditionArray);
+    $statement = $pdo->prepare($query);
+
+    return $statement->execute(array_merge(array_values($fields), array_values($conditions)));
+}
+
+function db_delete($pdo, string $table, array $conditions)
+{
+    $conditionArray = [];
+    foreach ($conditions as $key => $value) {
+        $conditionArray[] = "$key = ?";
+    }
+
+    $query = "DELETE FROM $table WHERE " . implode(' AND ', $conditionArray);
+    $statement = $pdo->prepare($query);
+
+    return $statement->execute(array_values($conditions));
+}
